@@ -30,7 +30,11 @@
       <button type="button" class="kid-close" aria-label="{{ __('Close') }}">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
-      @if ($kid['theme'] ?? null)<div class="kz-theme" aria-hidden="true">@include('modules.homework.kid.themes.'.$kid['theme'])</div>@endif
+      @if ($kid['background'] ?? null)
+        <div class="kz-theme" aria-hidden="true"><img class="kz-theme-art kz-theme-photo" src="{{ $kid['background'] }}" alt=""></div>
+      @elseif ($kid['theme'] ?? null)
+        <div class="kz-theme" aria-hidden="true">@include('modules.homework.kid.themes.'.$kid['theme'])</div>
+      @endif
       <div class="kid-body" data-src="{{ route('modules.homework.sheet', $kid['id']) }}"><p class="kz-loading">{{ __('Loading…') }}</p></div>
     </section>
   @endforeach
@@ -74,6 +78,7 @@
   .kz-theme { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 0; opacity: .35; transition: opacity .3s ease; }
   .kid-sheet:has([data-screen="home"]) .kz-theme { opacity: .75; }
   .kz-theme-art { width: 100%; height: 100%; display: block; }
+  .kz-theme-photo { object-fit: cover; object-position: center top; filter: saturate(.9); }
   body.night .kz-theme { opacity: .12; }
   body.night .kid-sheet:has([data-screen="home"]) .kz-theme { opacity: .2; }
   .kid-close { z-index: 2; }

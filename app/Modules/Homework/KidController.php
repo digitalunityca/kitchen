@@ -146,6 +146,17 @@ class KidController extends Controller
         return $this->render('history', $profile, $this->screenData('history', $profile));
     }
 
+    /** GET …/kids/{kid}/background: the kid's own background picture (WebP), if a parent added one. */
+    public function background(string $kid): BinaryFileResponse
+    {
+        $profile = $this->kidOrFail($kid);
+        abort_unless(KidBackground::exists($profile['id']), 404);
+
+        return response()->file(Storage::disk('local')->path(KidBackground::path($profile['id'])), [
+            'Content-Type' => 'image/webp', 'Cache-Control' => 'private, max-age=604800',
+        ]);
+    }
+
     /** GET …/kids/{kid}/photo: the kid's face for the PIN screen and avatars. */
     public function photo(string $kid): BinaryFileResponse
     {

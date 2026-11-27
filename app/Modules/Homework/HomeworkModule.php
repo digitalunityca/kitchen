@@ -112,6 +112,10 @@ class HomeworkModule extends Module
             'grade' => $kid->grade,
             'workGrade' => $kid->workGrade(),
             'theme' => in_array($kid->theme, Kid::THEMES, true) ? $kid->theme : null,
+            // The kid's own background picture, if a parent added one (else the drawn theme).
+            'background' => KidBackground::exists($kid->slug)
+                ? route('modules.homework.background', ['kid' => $kid->slug, 'v' => Storage::disk('local')->lastModified(KidBackground::path($kid->slug))], absolute: false)
+                : null,
             'photo' => self::photoPath($kid->slug) !== null
                 ? route('modules.homework.photo', ['kid' => $kid->slug, 'v' => Storage::disk('local')->lastModified(self::photoPath($kid->slug))], absolute: false)
                 : null,
@@ -181,6 +185,7 @@ class HomeworkModule extends Module
         $router->post('kids/{kid}/print', [KidController::class, 'print'])->where('kid', $kid)->middleware('throttle:6,1,homework-print-all:')->name('print');
         $router->post('kids/{kid}/check/{date}/{task}', [KidController::class, 'check'])
             ->where(['kid' => $kid, 'date' => '\d{4}-\d{2}-\d{2}', 'task' => $task])->middleware('throttle:30,1')->name('check');
+        $router->get('kids/{kid}/background', [KidController::class, 'background'])->where('kid', $kid)->middleware('throttle:120,1')->name('background');
         $router->get('kids/{kid}/photo', [KidController::class, 'photo'])->where('kid', $kid)->middleware('throttle:120,1')->name('photo');
         $router->get('kids/{kid}/preview/{date}/{task}', [KidController::class, 'preview'])
             ->where(['kid' => $kid, 'date' => '\d{4}-\d{2}-\d{2}', 'task' => $task])->middleware('throttle:60,1')->name('preview');

@@ -27,3 +27,6 @@ Homestead.yaml
 Thumbs.db
 
 /storage/worksheet-print/
+
+# Review screenshots that show family-picked pictures stay out of the repo
+/docs/review/2[2-5]-*

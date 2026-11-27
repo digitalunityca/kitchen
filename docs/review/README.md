@@ -105,3 +105,12 @@ Screenshots (test names, no photos):
 - 19-history-mission-and-bonus-button.jpg: a mission to check in History, and the "Récompense d'un parent" button
 - 20-bonus-dialog.jpg: the bonus dialog (what it is for, +5/10/20/50, parent PIN)
 - 21-settings-missions.jpg: Settings › Récompenses d'un parent
+
+## Update: the kids' own background pictures, 27 Nov 2026
+
+Each kid's panel can now show a picture a parent picked instead of the drawn theme (the drawing stays as the fallback).
+- The pictures stay outside git, on the hub's data volume (`storage/app/private/kid-backgrounds/<kid>.webp`).
+- `php artisan hub:make-kid-background <picture> <out.webp>` (run on the Mac) scales a picture to cover 1800 × 1170 and softens it lightly.
+- Theo: a soccer ball on sunlit grass. Arthur: building bricks around a white centre.
+
+Screenshots 22–25 (test names and PINs, no photos) are kept outside the repo, since they show the chosen pictures.

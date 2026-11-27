@@ -22,6 +22,7 @@ use App\Models\KidSkillProgress;
 use App\Models\Skill;
 use App\Modules\Homework\HomeworkModule;
 use App\Modules\Homework\HomeworkStore;
+use App\Modules\Homework\KidBackground;
 use App\Support\PdfText;
 use Carbon\CarbonImmutable;
 use Dompdf\Dompdf;
@@ -438,6 +439,39 @@ class LearningTest extends TestCase
         Kid::query()->where('slug', 'arthur')->update(['theme' => null]);
         $this->app->instance(ModuleRegistry::class, new ModuleRegistry);
         $this->assertSame(1, substr_count($this->get('/')->getContent(), '<div class="kz-theme"'));
+    }
+
+    public function test_a_kids_own_background_picture_replaces_the_drawn_theme(): void
+    {
+        if (! function_exists('imagewebp')) {
+            $this->markTestSkipped('PHP GD with WebP is needed.');
+        }
+        // A 16:9 photo (720 × 404) and a 3:2 one (540 × 360) are scaled to cover the panel.
+        $photo = imagecreatetruecolor(720, 404);
+        imagefill($photo, 0, 0, imagecolorallocate($photo, 40, 150, 60));
+        $source = tempnam(sys_get_temp_dir(), 'photo').'.png';
+        imagepng($photo, $source);
+        $target = Storage::disk('local')->path(KidBackground::path('theo'));
+        $this->artisan('hub:make-kid-background', ['source' => $source, 'target' => $target])->assertSuccessful();
+        $this->assertSame([1800, 1170, IMAGETYPE_WEBP], array_slice(getimagesize($target), 0, 3));
+        unlink($source);
+
+        $small = imagecreatetruecolor(540, 360);
+        $smallSource = tempnam(sys_get_temp_dir(), 'bricks').'.png';
+        imagepng($small, $smallSource);
+        $smallTarget = sys_get_temp_dir().'/arthur-bg-test.webp';
+        KidBackground::make($smallSource, $smallTarget);
+        $this->assertSame([1800, 1170], array_slice(getimagesize($smallTarget), 0, 2));
+        unlink($smallSource);
+        unlink($smallTarget);
+
+        // The panel shows the picture instead of the soccer drawing; the drawing stays for Arthur.
+        $this->app->instance(ModuleRegistry::class, new ModuleRegistry);
+        $page = $this->get('/')->assertOk()->assertSee('class="kz-theme-art kz-theme-photo" src="/modules/homework/kids/theo/background?v=', false)->getContent();
+        $this->assertStringNotContainsString('id="soccer-grass"', $page);
+        $this->assertStringContainsString('id="gaming-brick"', $page);
+        $this->get('/modules/homework/kids/theo/background')->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get('/modules/homework/kids/arthur/background')->assertNotFound();
     }
 
     /** @return array{string, int} */
