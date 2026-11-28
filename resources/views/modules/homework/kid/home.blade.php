@@ -62,6 +62,10 @@
         <span class="kz-tile-icon">@include('modules.homework.kid._icon', ['name' => 'history', 'size' => 34])</span>
         <b>{{ __('History') }}</b><small>{{ $toCheck > 0 ? __(':n to check', ['n' => $toCheck]) : __('Your points, day by day') }}</small>
       </button>
+      <button type="button" class="kz-tile kz-tile-small kz-tile-camera" data-go="scan">
+        <span class="kz-tile-icon">@include('modules.homework.kid._icon', ['name' => 'camera', 'size' => 24])</span>
+        <b>{{ __('Show my sheet') }}</b><small>{{ $toShow > 0 ? trans_choice('{1} :n sheet to check|[2,*] :n sheets to check', $toShow, ['n' => $toShow]) : __('The camera checks it') }}</small>
+      </button>
       <button type="button" class="kz-tile kz-tile-small" data-go="news">
         <span class="kz-tile-icon">@include('modules.homework.kid._icon', ['name' => 'news', 'size' => 24])</span>
         <b>{{ __('News') }}</b><small>{{ __('Messages from your teachers') }}</small>

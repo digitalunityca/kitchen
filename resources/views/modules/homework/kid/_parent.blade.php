@@ -3,6 +3,7 @@
   <div class="kz-parent-card">
     <span class="kz-parent-lock">@include('modules.homework.kid._icon', ['name' => 'lock', 'size' => 22])</span>
     <h3 id="kz-parent-title-{{ $kid['id'] }}" data-parent-title>{{ __('Parent check') }}</h3>
+    <p class="kz-parent-note" data-parent-note hidden></p>
     <p class="kz-sub" data-parent-hint>{{ __('Parent PIN, then ✓') }}</p>
     {{-- A bonus from a parent: what it is for and how many points (then the PIN and ✓). --}}
     <div class="kz-bonus-fields" data-bonus-fields hidden>

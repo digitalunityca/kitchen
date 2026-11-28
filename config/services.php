@@ -37,6 +37,8 @@ return [
         // Answers the voice chat's search_web tool (Responses API + web_search).
         'search_model' => env('OPENAI_SEARCH_MODEL', 'gpt-5-mini'),
         'homework_model' => env('OPENAI_HOMEWORK_MODEL', 'gpt-5-mini'),
+        // Reads a finished sheet from the tablet camera's photo (Responses API, image input).
+        'vision_model' => env('OPENAI_VISION_MODEL', 'gpt-5-mini'),
     ],
 
     'slack' => [

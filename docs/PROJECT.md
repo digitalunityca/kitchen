@@ -32,6 +32,7 @@ Fully settings that matter (changed on the tablet, not in code):
 | **Action Bar Title** | The dashboard writes the date, weather and Habs note there through Fully's JavaScript interface (`fully.setStringSetting('actionBarTitle', …)`). |
 | **Custom Button Action** `javascript:openSettings()` | The ≡ button next to Fully's 🏠 opens the PIN-protected Settings sheet without a reload. Fully draws that button with its own icon, which can't be changed. |
 | **Enable Microphone Access** + Android mic permission | For the Ask ChatGPT voice chat. |
+| **Enable Webcam Access** (Web Content Settings) + Android camera permission | For the camera check of finished homework sheets (front camera, `getUserMedia`). |
 | **Custom Error URL** (local `offline.html`) | Shown when the tablet can't reach the hub; it returns to the dashboard once `/up` answers. Source: `deploy/offline/`. |
 | **Web content debugging** | Lets the Mac inspect and control the page over USB (adb), which is how it was tested. |
 
@@ -182,6 +183,12 @@ One round avatar button per kid in the side menu (Theo, Arthur; set in `config/d
   - A parent approves each item with the parent PIN, or marks it "Not done".
   - A sheet's approval asks how it went: **Bien** or **Quelques erreurs** give the full points; **À revoir** gives half, rounded up. The score is saved with the sheet, to steer future levels (docs/LEARNING_PLAN.md).
   - Each printed sheet also has a QR code a parent can scan to approve it, with the same three choices.
+- **Camera check** ("Montrer ma feuille", a tile on the kid home and a 📷 button on each sheet waiting in History):
+  - The kid holds the finished sheet up to the tablet's front camera, taps the button, and a photo is taken after a 3-2-1 countdown (the part inside the sheet frame, at the camera's resolution).
+  - The hub (`CheckSheetPhoto`) sends it to an OpenAI vision model (`OPENAI_VISION_MODEL`, Responses API with image input) with the kid's sheets still waiting for a check. The model finds the sheet by its printed number (or its questions) and writes down what the kid wrote for each item.
+  - Math is compared on the hub, by the numbers ("12 reste 3" = "12 r 3"); the model never sees the expected math answers, so it can't read a wrong answer as the right one. Writing and grammar are judged by the model against the expected answer.
+  - The kid sees the score ("14 / 16"), a short encouragement, and the items to look at again. The result is saved on the task (`photoCheck`) with a suggested score: 90 % or more Bien, 60 % or more Quelques erreurs, less À revoir; none when more than half couldn't be read. Showing a sheet hands it in.
+  - A parent still approves: the approval shows the suggestion, the parent PIN then ✓ accepts it, or the parent taps another score. "Correction" in History shows the photo and every answer (✓ / ✗, written, expected). Photos are kept in `storage/app/private/homework/photos/` for 60 days.
 - **Kid home:** the points once (big), one "Aujourd'hui" block (sheets checked, chores), today's sheets as icons on the Devoirs tile, and a slim Nouvelles bar.
   - Each kid has a background theme (`kids.theme`: `soccer`, `gaming`; first set from `config/dashboard.php`). The themes are original inline SVGs (resources/views/modules/homework/kid/themes/), soft behind translucent white cards, fainter outside the home screen.
 - **Récompenses d'un parent:**
@@ -250,6 +257,7 @@ Set in `.env` on the Mac (template: `.env.example`).
 | `HOME_HUB_ALLOWED_IPS` | Addresses that get in through the tunnel without the PIN (the home IP) |
 | `HOME_HUB_PIN` | PIN for visitors outside home, for Settings, and the parent PIN for homework checks and rewards |
 | `OPENAI_HOMEWORK_MODEL` | Model that writes the worksheets |
+| `OPENAI_VISION_MODEL` | Model that reads a finished sheet from the camera photo (default `gpt-5-mini`) |
 | `HOMEWORK_PRINT_SPOOL` | Folder in the container where print-ready PDFs go (mounted from the Mac) |
 | `HOME_HUB_TUNNEL_ID` | Which Cloudflare Tunnel the `cloudflared` container runs |
 | `WEATHER_CITY`, `WEATHER_LAT`, `WEATHER_LON` | Weather card label and location |
@@ -320,6 +328,9 @@ This rebuilds and restarts the app; the tablet picks up the new page on its next
 - Parent's score on each approved sheet (Bien / Quelques erreurs / À revoir) and Aider à la maison (chores for points). Homework sheets became one type of task.
 - French version (Quebec French), now the default language; English kept as fallback.
 - Data moved from SQLite to MySQL 8.4, with a `kids` table and foreign keys.
+
+**28 November 2026**
+- Camera check of finished sheets: the kid shows the sheet to the tablet's camera, the hub reads and marks it, and the parent confirms the suggested score with the PIN.
 
 (For every change, see `git log`.)
 

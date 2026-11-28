@@ -76,17 +76,26 @@
                   <span class="kz-approved">@include('modules.homework.kid._icon', ['name' => 'ok', 'size' => 22]){{ __('Approved') }}@if ($row['score'] ?? null) <span class="kz-score-tag">· {{ $scores[$row['score']] }}</span>@endif · +{{ $row['earned'] ?? $row['points'] }}</span>
                 @elseif ($row['status'] === 'missed')
                   <span class="kz-badge is-missed">{{ __('Not done · no points') }}</span>
+                @elseif ($row['photoCheck'])
+                  <span class="kz-badge is-photo">{{ __('Camera: :correct / :total', ['correct' => $row['photoCheck']['correct'], 'total' => $row['photoCheck']['total']]) }}</span>
                 @else
                   <span class="kz-badge is-check">{{ $badges['check'] }}</span>
                 @endif
                 <span class="kz-row-actions">
+                  @if ($row['photoCheck'])
+                    <button type="button" class="kz-btn ghost" data-preview="{{ route('modules.homework.sheet-photo.show', [$kid['id'], $day['date'], $row['id']]) }}" data-preview-title="{{ $row['number'] }} {{ __('Camera check') }}">{{ __('Correction') }}</button>
+                  @elseif ($row['status'] === 'check' && $row['preview'] && $row['number'])
+                    <button type="button" class="kz-btn ghost" data-go="scan" data-go-query="date={{ $day['date'] }}&task={{ $row['id'] }}" aria-label="{{ __('Show my sheet') }}">@include('modules.homework.kid._icon', ['name' => 'camera', 'size' => 22])</button>
+                  @endif
                   @if ($row['preview'])
                     <button type="button" class="kz-btn ghost" data-preview="{{ route('modules.homework.preview', [$kid['id'], $day['date'], $row['id']]) }}" data-preview-title="{{ $row['number'] }} {{ __($row['name']) }}">{{ __('Preview') }}</button>
                   @endif
                   @if ($row['status'] === 'check')
                     @php($check = route('modules.homework.check', [$kid['id'], $day['date'], $row['id']]))
                     <button type="button" class="kz-btn ghost" data-parent-open="{{ $check }}" data-parent-decision="missed" data-parent-title="{{ __('Not done') }} : {{ $row['number'] }} {{ __($row['name']) }}">{{ __('Not done') }}</button>
-                    <button type="button" class="kz-btn" data-parent-open="{{ $check }}" data-parent-scores="1" data-parent-points="{{ $row['points'] }}" data-parent-title="{{ __('Check') }} {{ $row['number'] }} {{ __($row['name']) }}">{{ __('Approve') }}</button>
+                    @php($suggested = $row['photoCheck']['suggested'] ?? null)
+                    <button type="button" class="kz-btn" data-parent-open="{{ $check }}" data-parent-scores="1" data-parent-points="{{ $row['points'] }}" data-parent-title="{{ __('Check') }} {{ $row['number'] }} {{ __($row['name']) }}"
+                      @if ($suggested) data-parent-suggest="{{ $suggested }}" data-parent-note="{{ __('Camera check: :correct / :total right · suggested: :score', ['correct' => $row['photoCheck']['correct'], 'total' => $row['photoCheck']['total'], 'score' => $scores[$suggested]]) }}" @endif>{{ __('Approve') }}</button>
                   @endif
                 </span>
               @endif

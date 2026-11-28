@@ -315,6 +315,40 @@
   .kz-score-btn:active { transform: scale(.97); }
   .kz-score-tag { font-weight: 500; opacity: .85; }
 
+  /* Camera check */
+  .kz-tiles:has(.kz-tile-camera) .kz-tile-small { grid-column: span 1; }
+  .kz-scan-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 18px; }
+  .kz-cam { position: relative; border-radius: 24px; overflow: hidden; background: #111; box-shadow: var(--shadow); min-height: 0; }
+  .kz-cam video, .kz-cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .kz-cam video { transform: scaleX(-1); }
+  .kz-cam video[hidden], .kz-cam img[hidden], .kz-cam-count[hidden], .kz-cam-busy[hidden], .kz-cam-msg[hidden], [data-scan-panel][hidden], [data-scan-result][hidden], .kz-parent-note[hidden] { display: none; }
+  .kz-cam img { object-fit: contain; background: #111; }
+  .kz-cam-frame { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .kz-cam-frame i { height: 92%; aspect-ratio: 8.5 / 11; border: 4px dashed rgba(255,255,255,.85); border-radius: 14px; box-shadow: 0 0 0 9999px rgba(0,0,0,.28); }
+  .kz-scan[data-state="sending"] .kz-cam-frame, .kz-scan[data-state="result"] .kz-cam-frame { display: none; }
+  .kz-cam-count { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 160px; font-weight: 700; color: #fff; text-shadow: 0 6px 30px rgba(0,0,0,.5); }
+  .kz-cam-busy { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(0,0,0,.45); color: #fff; font-size: 22px; }
+  .kz-spinner { width: 54px; height: 54px; border-radius: 999px; border: 5px solid rgba(255,255,255,.35); border-top-color: #fff; animation: kz-spin 1s linear infinite; }
+  @keyframes kz-spin { to { transform: rotate(360deg); } }
+  .kz-cam-msg { position: absolute; left: 16px; right: 16px; bottom: 16px; margin: 0; padding: 12px 16px; border-radius: 14px; background: rgba(0,0,0,.6); color: #fff; font-size: 17px; text-align: center; }
+  .kz-scan-side { background: var(--card); box-shadow: var(--shadow); border-radius: 24px; padding: 20px 22px; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; }
+  .kz-scan-side [data-scan-panel], .kz-result { display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .kz-scan-steps { margin: 0; padding-left: 22px; font-size: 18px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px; }
+  .kz-scan-shoot { margin: auto 0 0; justify-content: center; }
+  .kz-result-score { margin: 0; font-size: 22px; color: var(--sub); }
+  .kz-result-score b { font-size: 56px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .kz-result-comment { margin: 0; font-size: 19px; }
+  .kz-result-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .kz-result-list li { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 17px; }
+  .kz-result-list small { flex-basis: 100%; color: #B3261E; font-size: 15px; }
+  body.night .kz-result-list small { color: #FF6961; }
+  .kz-result-actions { display: flex; gap: 10px; margin-top: auto; justify-content: flex-end; }
+  .kz-badge.is-photo { background: rgba(0,113,227,.14); color: #0058B0; }
+  body.night .kz-badge.is-photo { color: #64A8FF; }
+  .kz-score-btn.is-suggested { outline: 4px solid var(--text); outline-offset: 3px; }
+  .kz-parent-note { margin: 0; max-width: 420px; text-align: center; font-size: 16px; font-weight: 600; color: #0058B0; }
+  body.night .kz-parent-note { color: #64A8FF; }
+
   .kz button:focus-visible, .kid-close:focus-visible { outline: 3px solid var(--kid-ink); outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) { .kz *, .kz { animation: none !important; transition: none !important; } }
 </style>
@@ -333,14 +367,16 @@
     }
     function show(html) {
       var el = body(); if (!el) { return; }
+      stopCam();
       el.innerHTML = html;
       var screen = el.querySelector('[data-screen]');
       if (screen && screen.dataset.screen === 'homework') { tally(screen); }
       if (screen && screen.dataset.screen === 'history') { filter(screen, screen.dataset.filter); }
+      if (screen && screen.dataset.screen === 'scan') { startCam(screen); }
     }
-    function go(screen) {
+    function go(screen, query) {
       var el = body(); if (!el) { return; }
-      var url = el.dataset.src + (screen ? '?screen=' + screen : '');
+      var url = el.dataset.src + (screen ? '?screen=' + screen + (query ? '&' + query : '') : '');
       return fetch(url, { headers: { 'Accept': 'text/html' } }).then(function (r) { return r.text(); }).then(show)
         .catch(function () { el.innerHTML = '<p class="kz-loading">' + __('Couldn’t load. Check the Wi-Fi and try again.') + '</p>'; });
     }
@@ -351,6 +387,7 @@
     /** ✕, Home, a tap outside or 5 minutes without a tap: close and sign the kid out. */
     function close() {
       var s = sheet(); clearTimeout(idle);
+      stopCam();
       if (overlay.hidden) { return; }
       overlay.hidden = true;
       if (s) { post(s.dataset.lock).catch(function () {}); s.querySelector('.kid-body').innerHTML = ''; }
@@ -396,7 +433,7 @@
     }
     function submit(p) {
       if (digits(p).length < 4 || p.dataset.busy) { return; }
-      if (p.dataset.screen === 'pin') { unlock(p); } else if (!p.dataset.scored) { decide(p, p.dataset.decision || 'approve'); }
+      if (p.dataset.screen === 'pin') { unlock(p); } else if (!p.dataset.scored || p.dataset.suggest) { decide(p, p.dataset.suggest || p.dataset.decision || 'approve'); }
     }
     function unlock(p) {
       p.dataset.busy = '1';
@@ -419,10 +456,16 @@
       p.dataset.decision = btn.dataset.parentDecision || 'approve';
       // A sheet's approval asks how it went (Bien / Quelques erreurs / À revoir) instead of ✓.
       var scored = !!btn.dataset.parentScores, pts = +(btn.dataset.parentPoints || 0);
+      // The camera check suggests a score: PIN then ✓ takes it, or tap another score.
+      var suggest = scored && btn.dataset.parentSuggest ? btn.dataset.parentSuggest : '';
       p.dataset.scored = scored ? '1' : '';
+      p.dataset.suggest = suggest;
       p.querySelector('[data-scores]').hidden = !scored;
-      p.querySelector('[data-key="ok"]').hidden = scored;
-      p.querySelector('[data-parent-hint]').textContent = scored ? __('Parent PIN, then how it went') : __('Parent PIN, then ✓');
+      p.querySelector('[data-key="ok"]').hidden = scored && !suggest;
+      p.querySelectorAll('.kz-score-btn').forEach(function (b) { b.classList.toggle('is-suggested', b.dataset.decision === suggest); });
+      var note = p.querySelector('[data-parent-note]');
+      if (note) { note.textContent = suggest ? btn.dataset.parentNote || '' : ''; note.hidden = !suggest; }
+      p.querySelector('[data-parent-hint]').textContent = suggest ? __('Parent PIN, then ✓ to accept, or pick another score') : (scored ? __('Parent PIN, then how it went') : __('Parent PIN, then ✓'));
       if (scored) {
         p.querySelector('[data-score-points="bien"]').textContent = '+' + pts;
         p.querySelector('[data-score-points="erreurs"]').textContent = '+' + pts;
@@ -461,6 +504,80 @@
         });
       }).catch(function () { wrong(p, __('Something went wrong. Try again.')); })
         .finally(function () { delete p.dataset.busy; });
+    }
+
+    /* The camera check: the kid holds the finished sheet up to the front camera. */
+    var cam = null, camTimer = 0;
+    function stopCam() {
+      clearInterval(camTimer); camTimer = 0;
+      if (cam) { cam.getTracks().forEach(function (t) { t.stop(); }); cam = null; }
+    }
+    function camMsg(screen, text) { var m = screen.querySelector('[data-cam-msg]'); if (m) { m.textContent = text; m.hidden = !text; } }
+    function startCam(screen) {
+      var video = screen.querySelector('[data-cam-video]'), button = screen.querySelector('[data-scan-shoot]');
+      if (!video) { return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        camMsg(screen, __('This browser can’t use the camera. A parent must turn on webcam access in Fully (Web Content Settings).')); return;
+      }
+      screen.dataset.state = 'start';
+      navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 2560 }, height: { ideal: 1440 } } }).then(function (stream) {
+        if (!document.body.contains(screen)) { stream.getTracks().forEach(function (t) { t.stop(); }); return; }
+        stopCam(); cam = stream; video.srcObject = stream;
+        var play = video.play(); if (play && play.catch) { play.catch(function () {}); }
+        screen.dataset.state = 'live'; camMsg(screen, ''); if (button) { button.disabled = false; }
+      }).catch(function (e) {
+        camMsg(screen, e && e.name === 'NotAllowedError'
+          ? __('The camera is blocked. A parent must allow it in Fully: Web Content Settings › Enable Webcam Access, and the camera permission.')
+          : __('No camera found. Try again or ask a parent.'));
+      });
+    }
+    /** The part of the frame inside the sheet guide (portrait, the full height), at the camera's own resolution. */
+    function snap(video) {
+      var w = video.videoWidth, h = video.videoHeight, cw = Math.min(w, Math.round(h * 0.82)), canvas = document.createElement('canvas');
+      canvas.width = cw; canvas.height = h;
+      canvas.getContext('2d').drawImage(video, (w - cw) / 2, 0, cw, h, 0, 0, cw, h);
+      return canvas;
+    }
+    function shoot(screen) {
+      var video = screen.querySelector('[data-cam-video]'), count = screen.querySelector('[data-cam-count]'), n = 3;
+      if (!cam || screen.dataset.state !== 'live' || !video.videoWidth) { return; }
+      screen.dataset.state = 'counting'; screen.querySelector('[data-error]').hidden = true;
+      screen.querySelector('[data-scan-shoot]').disabled = true;
+      count.textContent = n; count.hidden = false;
+      camTimer = setInterval(function () {
+        poke();
+        if (--n > 0) { count.textContent = n; return; }
+        clearInterval(camTimer); camTimer = 0; count.hidden = true;
+        var canvas = snap(video), still = screen.querySelector('[data-cam-still]');
+        still.src = canvas.toDataURL('image/jpeg', 0.6); still.hidden = false; video.hidden = true;
+        canvas.toBlob(function (blob) { send(screen, blob); }, 'image/jpeg', 0.9);
+      }, 1000);
+    }
+    function send(screen, blob) {
+      var data = { photo: blob };
+      if (screen.dataset.scanDate) { data.date = screen.dataset.scanDate; data.task = screen.dataset.scanTask; }
+      screen.dataset.state = 'sending'; screen.querySelector('[data-cam-busy]').hidden = false;
+      post(screen.dataset.scanUrl, data).then(function (r) {
+        if (r.ok) {
+          return r.text().then(function (html) {
+            var result = screen.querySelector('[data-scan-result]');
+            result.innerHTML = html; result.hidden = false; screen.querySelector('[data-scan-panel]').hidden = true;
+            screen.dataset.state = 'result'; stopCam();
+          });
+        }
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (r.status === 401) { return go(); }
+          retake(screen, j.error || (r.status === 429 ? __('Too many photos. Wait a minute.') : __('Couldn’t check the sheet. Try again.')));
+        });
+      }).catch(function () { retake(screen, __('Couldn’t reach the hub. Try again.')); })
+        .finally(function () { screen.querySelector('[data-cam-busy]').hidden = true; });
+    }
+    function retake(screen, error) {
+      var err = screen.querySelector('[data-error]');
+      err.textContent = error || ''; err.hidden = !error;
+      screen.querySelector('[data-scan-result]').hidden = true; screen.querySelector('[data-scan-panel]').hidden = false;
+      screen.querySelector('[data-cam-still]').hidden = true; screen.querySelector('[data-cam-video]').hidden = false;
+      if (cam) { screen.dataset.state = 'live'; screen.querySelector('[data-scan-shoot]').disabled = false; } else { startCam(screen); }
     }
 
     /* Homework: pick, then Print all */
@@ -540,7 +657,9 @@
       if (e.target === overlay || e.target.closest('.kid-close')) { close(); return; }
       var t;
       if ((t = e.target.closest('[data-key]'))) { key(pad(t), t.dataset.key); return; }
-      if ((t = e.target.closest('[data-go]'))) { go(t.dataset.go); return; }
+      if ((t = e.target.closest('[data-go]'))) { go(t.dataset.go, t.dataset.goQuery); return; }
+      if ((t = e.target.closest('[data-scan-shoot]'))) { shoot(t.closest('[data-screen]')); return; }
+      if ((t = e.target.closest('[data-scan-retry]'))) { retake(t.closest('[data-screen]')); return; }
       if ((t = e.target.closest('[data-minus]'))) { pick(t.parentNode.querySelector('[data-choice]'), -1); return; }
       if ((t = e.target.closest('[data-choice]'))) { pick(t, 1); return; }
       if ((t = e.target.closest('[data-print-all]'))) { printAll(t.closest('[data-screen]')); return; }

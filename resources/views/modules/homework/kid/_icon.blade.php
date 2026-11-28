@@ -6,6 +6,7 @@
   @case('history')<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>@break
   @case('chores')<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M12 19.5s-3.5-2.2-3.5-4.6a1.9 1.9 0 0 1 3.5-1 1.9 1.9 0 0 1 3.5 1c0 2.4-3.5 4.6-3.5 4.6z"/>@break
   @case('news')<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>@break
+  @case('camera')<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>@break
   @case('back')<path d="M15 18l-6-6 6-6"/>@break
   @case('delete')<path d="M21 5H9l-6 7 6 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="m16 9-4 6m0-6 4 6"/>@break
   @case('ok')<path d="M5 12.5l4.5 4.5L19 7.5"/>@break

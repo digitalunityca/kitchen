@@ -187,6 +187,11 @@ class HomeworkModule extends Module
             ->where(['kid' => $kid, 'date' => '\d{4}-\d{2}-\d{2}', 'task' => $task])->middleware('throttle:30,1')->name('check');
         $router->get('kids/{kid}/background', [KidController::class, 'background'])->where('kid', $kid)->middleware('throttle:120,1')->name('background');
         $router->get('kids/{kid}/photo', [KidController::class, 'photo'])->where('kid', $kid)->middleware('throttle:120,1')->name('photo');
+        $router->post('kids/{kid}/sheet-photo', [SheetPhotoController::class, 'store'])->where('kid', $kid)->middleware('throttle:10,1,homework-sheet-photo:')->name('sheet-photo');
+        $router->get('kids/{kid}/sheet-photo/{date}/{task}', [SheetPhotoController::class, 'show'])
+            ->where(['kid' => $kid, 'date' => '\d{4}-\d{2}-\d{2}', 'task' => $task])->middleware('throttle:60,1')->name('sheet-photo.show');
+        $router->get('kids/{kid}/sheet-photo/{date}/{task}/image', [SheetPhotoController::class, 'image'])
+            ->where(['kid' => $kid, 'date' => '\d{4}-\d{2}-\d{2}', 'task' => $task])->middleware('throttle:60,1')->name('sheet-photo.image');
         $router->get('kids/{kid}/preview/{date}/{task}', [KidController::class, 'preview'])
             ->where(['kid' => $kid, 'date' => '\d{4}-\d{2}-\d{2}', 'task' => $task])->middleware('throttle:60,1')->name('preview');
         $router->post('kids/{kid}/missions/{task}/done', [KidController::class, 'missionDone'])->where(['kid' => $kid, 'task' => '[0-9]+'])->middleware('throttle:60,1')->name('mission.done');

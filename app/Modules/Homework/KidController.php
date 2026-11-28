@@ -43,7 +43,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class KidController extends Controller
 {
-    public const SCREENS = ['home', 'homework', 'chores', 'rewards', 'history', 'news'];
+    public const SCREENS = ['home', 'homework', 'chores', 'rewards', 'history', 'news', 'scan'];
 
     /** How far back "To check" and History look. */
     private const HISTORY_DAYS = 14;
@@ -66,7 +66,13 @@ class KidController extends Controller
 
         $screen = in_array($request->query('screen'), self::SCREENS, true) ? (string) $request->query('screen') : 'home';
 
-        return $this->render($screen, $profile, $this->screenData($screen, $profile));
+        $data = $this->screenData($screen, $profile);
+        if ($screen === 'scan') {
+            // Opened from a sheet in History: that sheet is the one checked.
+            $data['picked'] = collect($data['sheets'])->first(fn (array $s): bool => $s['date'] === $request->query('date') && $s['id'] === $request->query('task'));
+        }
+
+        return $this->render($screen, $profile, $data);
     }
 
     /** POST …/kids/{kid}/unlock (pin): the kid's PIN, or the parent PIN, opens the kid's home. */
@@ -331,6 +337,7 @@ class KidController extends Controller
                 'choresWaiting' => $this->chores($kid['id'], $today->toDateString())->where('status', 'done')->count(),
                 'choresDone' => $this->chores($kid['id'], $today->toDateString())->where('status', 'approved')->count(),
                 'toCheck' => count($this->toCheck($kid['id'])),
+                'toShow' => count($this->sheetsToShow($kid['id'])),
                 'missions' => app(ParentMissions::class)->open(Kid::idFor($kid['id']))->map(fn (Task $m): array => [
                     'id' => $m->id, 'title' => (string) ($m->data['title'] ?? ''), 'points' => $m->points, 'due' => $m->data['due'] ?? null, 'waiting' => $m->status === 'done',
                 ])->all(),
@@ -342,6 +349,8 @@ class KidController extends Controller
                 'waiting' => (int) collect($this->toCheck($kid['id']))->sum('points'),
             ],
             'history' => $this->historyData($kid) + ['stats' => $this->store->stats($kid['id']), 'stuck' => $this->stuck($kid['id'])],
+            // The camera check: the printed sheets still waiting for a parent.
+            'scan' => ['sheets' => $this->sheetsToShow($kid['id'])],
             default => [],
         };
     }
@@ -415,6 +424,21 @@ class KidController extends Controller
     }
 
     /**
+     * Printed sheets waiting for a check, for the camera check (newest first).
+     *
+     * @return list<array{id: string, date: string, template: string, name: string, number: string, checked: bool}>
+     */
+    private function sheetsToShow(string $kid): array
+    {
+        return collect($this->toCheck($kid))
+            ->filter(fn (array $t): bool => ($t['kind'] ?? 'sheet') === 'sheet' && isset($t['worksheet'], $t['number']))
+            ->map(fn (array $t): array => [
+                'id' => (string) $t['id'], 'date' => $t['date'], 'template' => (string) $t['template'], 'name' => (string) $t['name'],
+                'number' => HomeworkStore::sheetLabel((int) $t['number']), 'checked' => isset($t['photoCheck']),
+            ])->values()->all();
+    }
+
+    /**
      * History as one list, newest day first: each day's sheets (to check, done, not done)
      * and the rewards bought that day, with the day's points total.
      *
@@ -450,6 +474,7 @@ class KidController extends Controller
                     'time' => $task['approvedAt'] ?? $task['checkedAt'] ?? $task['printedAt'] ?? $task['doneAt'] ?? null,
                     'preview' => isset($task['worksheet']),
                     'score' => $task['score'] ?? null,
+                    'photoCheck' => isset($task['photoCheck']) ? array_intersect_key((array) $task['photoCheck'], array_flip(['correct', 'total', 'unreadable', 'suggested'])) : null,
                     'earned' => isset($task['score']) ? ReviewTask::pointsFor((int) $task['points'], (string) $task['score']) : (int) $task['points'],
                 ];
             }
