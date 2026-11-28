@@ -48,7 +48,7 @@
 
       <h3>{{ __('Today') }}</h3>
       @if ($kid['tasks'] === [])
-        <p>{{ __('No homework today (Monday to Friday only).') }}</p>
+        <p>{{ __('No homework today.') }}</p>
       @else
         <ul>
           @foreach ($kid['tasks'] as $task)

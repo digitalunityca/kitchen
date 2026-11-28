@@ -12,8 +12,8 @@ use Carbon\CarbonInterface;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The kid picks today's homework: how many of each template. Only school days
- * (Monday to Friday) and only templates for the kid's grade; no daily limit. Each task keeps a seed, so its
+ * The kid picks today's homework: how many of each template. Any day, weekends
+ * included, and only templates for the kid's grade; no daily limit. Each task keeps a seed, so its
  * worksheet prints the same problems every time, and the skill and level the hub chose for it.
  */
 class AddHomeworkTasks
@@ -31,10 +31,6 @@ class AddHomeworkTasks
      */
     public function handle(array $kid, CarbonInterface $date, array $counts): void
     {
-        if ($date->isWeekend()) {
-            throw ValidationException::withMessages(['counts' => __('Homework is Monday to Friday.')]);
-        }
-
         $day = $date->toDateString();
         $kidId = Kid::idFor($kid['id']);
         $tasks = $this->store->tasks($kid['id'], $day) ?? [];

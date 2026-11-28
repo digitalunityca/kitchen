@@ -35,8 +35,8 @@ class HomeHelpTest extends TestCase
 
         $this->get(self::SHEET)->assertSee('data-go="chores"', false)->assertSee('Help at home');
         $this->get(self::SHEET.'?screen=chores')->assertOk()
-            ->assertSeeInOrder(['Mettre la table', 'Desservir la table', 'Faire son lit', 'Préparer son sac d’école', 'Ranger sa chambre', 'Vider le lave-vaisselle', 'Sortir le recyclage'])
-            ->assertSee('+5 points');
+            ->assertSeeInOrder(['Mettre la table', 'Desservir la table', 'Faire son lit', 'Préparer son sac d’école', 'Ranger sa chambre', 'Vider le lave-vaisselle', 'Sortir le recyclage', 'Passer l’aspirateur (salon)', 'Ménage de toute la maison'])
+            ->assertSee('+5 points')->assertSee('+20 points')->assertSee('+50 points');
 
         // "I'm done": waiting for a parent, and it counts once a day.
         $this->post('/modules/homework/kids/theo/chores/'.$setTable.'/done')->assertOk()

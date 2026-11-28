@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Kids' homework. One round avatar button per kid in the side menu, under Home.
  * Each opens the kid's own area behind their PIN (KidController): their points,
- * today's progress and four tiles. Homework (Monday to Friday): the kid picks
+ * today's progress and four tiles. Homework (any day, weekends too): the kid picks
  * today's tasks (each with a daily limit) and taps Print all; the worksheets are
  * generated then, printed by the Mac Studio, and wait for a parent's check (PIN or
  * the QR code on the sheet) before their points count. Rewards: evening rewards and

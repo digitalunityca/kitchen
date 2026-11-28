@@ -158,13 +158,17 @@ class HomeworkTest extends TestCase
             ->assertSee('1 printed today');
     }
 
-    public function test_weekends_have_no_homework(): void
+    public function test_weekends_have_homework_like_any_day(): void
     {
-        $this->travelTo(CarbonImmutable::parse('2026-11-28 10:00', HomeworkModule::TIMEZONE));
+        config(['dashboard.homework_print_spool' => $this->spool()]);
+        Http::preventStrayRequests();
+        $this->travelTo(CarbonImmutable::parse('2026-11-28 10:00', HomeworkModule::TIMEZONE)); // a Saturday
         $this->signIn('theo');
 
-        $this->get(self::SHEET.'?screen=homework')->assertOk()->assertSee('No homework today')->assertDontSee('data-print-all', false);
-        $this->postJson('/modules/homework/kids/theo/print', ['counts' => ['addition' => 1]])->assertStatus(422);
+        $this->get(self::SHEET)->assertOk()->assertSee('Pick and print today’s sheets')->assertDontSee('Monday to Friday');
+        $this->get(self::SHEET.'?screen=homework')->assertOk()->assertSee('data-print-all', false);
+        $this->postJson('/modules/homework/kids/theo/print', ['counts' => ['addition' => 1]])->assertOk();
+        $this->assertCount(1, app(HomeworkStore::class)->tasks('theo', '2026-11-28'));
     }
 
     public function test_addition_sheets_are_made_on_the_hub_in_columns_sized_to_the_biggest_number(): void

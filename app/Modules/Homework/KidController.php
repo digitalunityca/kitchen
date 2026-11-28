@@ -324,7 +324,6 @@ class KidController extends Controller
 
         return $data + match ($screen) {
             'home' => [
-                'schoolDay' => ! $today->isWeekend(),
                 'todayTotal' => collect($tasks)->where('status', '!=', 'missed')->count(),
                 'todayChecked' => collect($tasks)->where('status', 'approved')->count(),
                 // Today's sheets as small icons on the Devoirs tile (checked ones marked).
@@ -372,7 +371,6 @@ class KidController extends Controller
         }
 
         return [
-            'schoolDay' => ! $today->isWeekend(),
             'readingMinutes' => $kid['grade'] <= 3 ? 15 : 20,
             'choices' => array_values(array_map(fn (array $t, string $key): array => $t + [
                 'key' => $key,

@@ -8,9 +8,7 @@
       <span class="kz-score-label">{{ __('points') }}</span>
       <div class="kz-today">
         <p class="kz-today-title">{{ __('Today') }}</p>
-        @if (! $schoolDay)
-          <p>{{ __('No homework today. Enjoy your weekend!') }}</p>
-        @elseif ($todayTotal === 0)
+        @if ($todayTotal === 0)
           <p>{{ __('Nothing picked yet today.') }}</p>
         @else
           <p>{!! trans_choice('{1} <b>:done of :total</b> sheet checked|[2,*] <b>:done of :total</b> sheets checked', $todayTotal, ['done' => $todayChecked, 'total' => $todayTotal]) !!}</p>
@@ -50,7 +48,7 @@
             @foreach ($todaySheets as $sheet)<i class="{{ $sheet['checked'] ? 'checked' : '' }}">@include('modules.homework.kid._icon', ['name' => $sheet['template'], 'size' => 20])</i>@endforeach
           </span>
         @endif
-        <b>{{ __('Homework') }}</b><small>{{ $schoolDay ? __('Pick and print today’s sheets') : __('Monday to Friday') }}</small>
+        <b>{{ __('Homework') }}</b><small>{{ __('Pick and print today’s sheets') }}</small>
       </button>
       <button type="button" class="kz-tile" data-go="chores">
         <span class="kz-tile-icon">@include('modules.homework.kid._icon', ['name' => 'chores', 'size' => 34])</span>

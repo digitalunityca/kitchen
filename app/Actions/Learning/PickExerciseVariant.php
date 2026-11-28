@@ -21,11 +21,11 @@ use Illuminate\Support\Collection;
  * 4. anything else this sheet type offers the grade.
  * A skill under one the kid already masters (or works on at level 2+) never
  * counts as 2: it is known, upkeep only. July and August skip 2. Variety: a skill already on today's sheets goes last,
- * and the same skill and level is skipped within 3 school days (reviews excepted).
+ * and the same skill and level is skipped within 3 days (reviews excepted).
  */
 class PickExerciseVariant
 {
-    public const VARIETY_SCHOOL_DAYS = 3;
+    public const VARIETY_DAYS = 3;
 
     /**
      * @param  list<int>  $takenToday  skills already on today's sheets (this batch included)
@@ -101,15 +101,10 @@ class PickExerciseVariant
         return $available->filter(fn (int $l): bool => $l <= $wanted)->last() ?? $available->first();
     }
 
-    /** @return list<string> "skill:level" of the kid's sheets in the last school days */
+    /** @return list<string> "skill:level" of the kid's sheets in the last days */
     private function recent(int $kidId, CarbonInterface $day): array
     {
-        $since = $day->copy();
-        for ($n = 0; $n < self::VARIETY_SCHOOL_DAYS; $n++) {
-            do {
-                $since = $since->subDay();
-            } while ($since->isWeekend());
-        }
+        $since = $day->copy()->subDays(self::VARIETY_DAYS);
 
         return Task::query()->where('task_type_id', TaskType::idFor(TaskType::HOMEWORK))->where('kid_id', $kidId)
             ->whereNotNull('skill_id')->whereDate('date', '>=', $since->toDateString())->whereDate('date', '<=', $day->toDateString())
