@@ -71,6 +71,15 @@ class ParentMissionsTest extends TestCase
             ->assertSee('Bonus from a parent')->assertSee('A aidé grand-maman');
         $this->assertSame(10, app(HomeworkStore::class)->balance('theo'));
 
+        // In History: its own approved row with the points, no buttons, and in the week's summary.
+        $bonus = Task::query()->where('task_type_id', TaskType::idFor(TaskType::PARENT_MISSION))->sole();
+        $this->get(self::SHEET.'?screen=history')->assertOk()
+            ->assertSee('<li class="kz-row is-done" data-status="done">', false)
+            ->assertSeeInOrder(['A aidé grand-maman', 'Bonus from a parent', 'Approved', '· +10'])
+            ->assertDontSee(route('modules.homework.mission.check', ['theo', $bonus->id]), false)
+            ->assertSee('Approved <span>1</span>', false)
+            ->assertSee('🎁 <b>+10</b> bonus', false);
+
         // From Settings too.
         $this->post('/settings/unlock', ['pin' => '4821']);
         $this->post('/modules/homework/missions/bonus', ['kid' => Kid::idFor('arthur'), 'reason' => 'Belle surprise', 'points' => 5])->assertRedirect();

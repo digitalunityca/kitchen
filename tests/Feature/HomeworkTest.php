@@ -270,7 +270,9 @@ class HomeworkTest extends TestCase
 
         $this->post($check, ['pin' => '4821', 'decision' => 'approve'])->assertOk()
             ->assertSee('Approved <span>1</span>', false)->assertSee('Approved <span class="kz-score-tag">· Good</span> · +10', false)
-            ->assertSee('+10 points</b>', false);
+            ->assertSee('+10 points</b>', false)
+            // The approved sheet has no buttons left to confirm it again.
+            ->assertDontSee('data-parent-open="'.url($check).'"', false);
         $this->assertSame(10, app(HomeworkStore::class)->balance('arthur'));
 
         // Each check needs the PIN again, and approving twice doesn't pay twice.

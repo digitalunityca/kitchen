@@ -9,6 +9,8 @@ use App\Models\HubSetting;
 use App\Models\Kid;
 use App\Models\KidWordList;
 use App\Models\LedgerEntry;
+use App\Models\Task;
+use App\Models\TaskType;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Facades\Cache;
@@ -204,9 +206,9 @@ class HomeworkStore
 
     /**
      * The kid's numbers: tasks done and points earned this week (Monday start) and
-     * in total, and points spent in the store.
+     * in total, a parent's bonus points this week, and points spent in the store.
      *
-     * @return array{weekTasks: int, weekPoints: int, totalTasks: int, earned: int, spent: int}
+     * @return array{weekTasks: int, weekPoints: int, weekBonus: int, totalTasks: int, earned: int, spent: int}
      */
     public function stats(string $kid): array
     {
@@ -214,10 +216,16 @@ class HomeworkStore
         $entries = collect($this->load()['ledger'])->where('kid', $kid);
         $tasks = $entries->filter(fn (array $e): bool => ! empty($e['taskId']));
         $week = $tasks->filter(fn (array $e): bool => substr((string) $e['at'], 0, 10) >= $weekStart);
+        // A parent's "Bonus now": a ledger line pointing at a bonus task.
+        $bonusLines = $entries->filter(fn (array $e): bool => $e['taskRef'] !== null && substr((string) $e['at'], 0, 10) >= $weekStart);
+        $bonusTasks = $bonusLines->isEmpty() ? [] : Task::query()->whereKey($bonusLines->pluck('taskRef')->all())
+            ->where('task_type_id', TaskType::idFor(TaskType::PARENT_MISSION))->get()
+            ->filter(fn (Task $t): bool => (bool) ($t->data['bonus'] ?? false))->modelKeys();
 
         return [
             'weekTasks' => $week->count(),
             'weekPoints' => (int) $week->sum('points'),
+            'weekBonus' => (int) $bonusLines->whereIn('taskRef', $bonusTasks)->sum('points'),
             'totalTasks' => $tasks->count(),
             'earned' => (int) $entries->where('points', '>', 0)->sum('points'),
             'spent' => (int) -$entries->where('points', '<', 0)->sum('points'),

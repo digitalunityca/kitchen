@@ -18,7 +18,7 @@
       <button type="button" class="kz-chip" data-filter-chip="{{ $key }}" aria-pressed="{{ $filter === $key ? 'true' : 'false' }}">{{ $label }} <span>{{ $counts[$key] }}</span></button>
     @endforeach
     <button type="button" class="kz-btn ghost kz-bonus-btn" data-parent-open="{{ route('modules.homework.bonus', $kid['id']) }}" data-parent-bonus="1" data-parent-title="{{ __('A reward from a parent') }}">🎁 {{ __('Reward from a parent') }}</button>
-    <p class="kz-quiet kz-week">{{ __('This week:') }} <b>{{ $stats['weekTasks'] }}</b> {{ $stats['weekTasks'] === 1 ? __('sheet') : __('sheets') }}, <b>+{{ $stats['weekPoints'] }}</b> {{ __('points') }}</p>
+    <p class="kz-quiet kz-week">{{ __('This week:') }} <b>{{ $stats['weekTasks'] }}</b> {{ $stats['weekTasks'] === 1 ? __('sheet') : __('sheets') }}, <b>+{{ $stats['weekPoints'] }}</b> {{ __('points') }}@if ($stats['weekBonus'] > 0) · 🎁 <b>+{{ $stats['weekBonus'] }}</b> {{ __('bonus') }}@endif</p>
   </div>
   @if ($stuck !== [])
     <p class="kz-hint kz-stuck" role="note">{{ __('For a parent: :name had to go over this twice in a row. Do one together:', ['name' => $kid['name']]) }} <b>{{ implode(', ', $stuck) }}</b></p>
@@ -30,7 +30,11 @@
         <ul class="kz-list">
           @foreach ($day['rows'] as $row)
             <li class="kz-row is-{{ $row['status'] }}" data-status="{{ $row['status'] }}">
-              @if ($row['kind'] === 'mission')
+              @if ($row['kind'] === 'mission' && $row['bonus'])
+                <span class="kz-row-icon kz-chore-emoji" aria-hidden="true">🎁</span>
+                <span class="kz-row-text"><b>{{ $row['name'] }}</b><small>{{ __('Bonus from a parent') }}{{ $row['time'] ? ' · '.\App\Support\TimeFormat::hm(\Carbon\CarbonImmutable::parse($row['time'])->setTimezone(\App\Modules\Homework\HomeworkModule::TIMEZONE)) : '' }}</small></span>
+                <span class="kz-approved">@include('modules.homework.kid._icon', ['name' => 'ok', 'size' => 22]){{ __('Approved') }} · +{{ $row['earned'] }}</span>
+              @elseif ($row['kind'] === 'mission')
                 <span class="kz-row-icon kz-chore-emoji" aria-hidden="true">🎁</span>
                 <span class="kz-row-text"><b>{{ $row['name'] }}</b><small>{{ $row['bonus'] ? __('Bonus from a parent') : __('Mission from a parent') }} · +{{ $row['points'] }} {{ __('points') }}</small></span>
                 @if ($row['status'] === 'done')
